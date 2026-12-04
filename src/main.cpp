@@ -1,5 +1,48 @@
 #include <iostream>
+
+// ===== Đọc phím đa nền tảng =====
+// coPhimNhan(): trả về true nếu đang có phím chờ đọc (không chặn).
+// docPhim():    đọc 1 phím (1 byte) đã nhấn.
+// batCheDoRaw(): chuẩn bị terminal để đọc phím ngay, gọi 1 lần đầu main().
+#ifdef _WIN32
 #include <conio.h>
+
+// Windows: console đã đọc phím ngay, không cần làm gì.
+void batCheDoRaw(){}
+bool coPhimNhan(){ return _kbhit() != 0; }
+char docPhim(){ return (char)_getch(); }
+
+#else
+#include <termios.h>
+#include <unistd.h>
+#include <sys/select.h>
+
+static struct termios termiosCu; // cài đặt terminal ban đầu
+
+// Linux/macOS: tắt ICANON (không chờ Enter) và ECHO (không in phím ra màn hình).
+void batCheDoRaw(){
+    tcgetattr(STDIN_FILENO, &termiosCu);
+    struct termios moi = termiosCu;
+    moi.c_lflag &= ~(ICANON | ECHO);
+    moi.c_cc[VMIN] = 1;
+    moi.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSANOW, &moi);
+}
+// Kiểm tra STDIN có dữ liệu chưa bằng select() với timeout 0 (không chặn).
+bool coPhimNhan(){
+    fd_set tap;
+    FD_ZERO(&tap);
+    FD_SET(STDIN_FILENO, &tap);
+    struct timeval cho = {0, 0};
+    return select(STDIN_FILENO + 1, &tap, NULL, NULL, &cho) > 0;
+}
+char docPhim(){
+    char c = 0;
+    if (read(STDIN_FILENO, &c, 1) != 1) return 0;
+    return c;
+}
+#endif
+// ===== Hết phần đọc phím =====
 
 using namespace std;
 #define H 20
