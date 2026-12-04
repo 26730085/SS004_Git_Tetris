@@ -164,18 +164,22 @@ void draw(){
 
 int main()
 {
+    batCheDoRaw();
     srand(time(0));
     x = 5; y = 0; b = rand()%7;
     initBoard();
     while (1){
         boardDelBlock();
-        if (kbhit()){
-            char c = getch();
+        // Đọc và xử lý hết các phím đang chờ trong nhịp này để bấm nhanh không bị mất phím.
+        char c = 0;
+        while (coPhimNhan()){
+            c = docPhim();
             if (c == 'a' && canMove(-1,0)) x--;
             if (c == 'd' && canMove( 1,0)) x++;
             if (c == 'x' && canMove( 0,1)) y++;
             if (c == 'q') break;
         }
+        if (c == 'q') break; // thoát vòng lặp game
         if (canMove(0,1)) y++;
         else{
             block2Board();
