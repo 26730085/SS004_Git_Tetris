@@ -1,0 +1,35 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Thêm ubuntu-latest sau khi xong card Đọc phím đa nền tảng
+        os: [windows-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: cmake -S . -B build
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Chạy unit test (nếu có)
+        shell: bash
+        run: |
+          if [ -f build/CTestTestfile.cmake ]; then
+            ctest --test-dir build -C Release --output-on-failure
+          else
+            echo "Chưa có unit test"
+          fi
