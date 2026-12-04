@@ -1,3 +1,5 @@
+![Build](https://github.com/annt95/SS004_Git_Tetris/actions/workflows/build.yml/badge.svg)
+
 # SS004 Git Tetris
 
 Trò chơi xếp hình chạy trong terminal, phát triển từ mã C++ ban đầu.
