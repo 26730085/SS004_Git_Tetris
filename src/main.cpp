@@ -13,15 +13,25 @@ bool coPhimNhan(){ return _kbhit() != 0; }
 char docPhim(){ return (char)_getch(); }
 
 #else
+#include <cstdlib>
 #include <termios.h>
 #include <unistd.h>
 #include <sys/select.h>
 
 static struct termios termiosCu; // cài đặt terminal ban đầu
+static bool daLuuTermios = false;
 
+// Trả terminal về như cũ (có lại ECHO, chờ Enter...).
+void khoiPhucTerminal(){
+    if (daLuuTermios) tcsetattr(STDIN_FILENO, TCSANOW, &termiosCu);
+}
 // Linux/macOS: tắt ICANON (không chờ Enter) và ECHO (không in phím ra màn hình).
+// Đăng ký khoiPhucTerminal() bằng atexit() để terminal được trả lại
+// cả khi thoát game bằng phím q (return từ main) hay exit().
 void batCheDoRaw(){
-    tcgetattr(STDIN_FILENO, &termiosCu);
+    if (tcgetattr(STDIN_FILENO, &termiosCu) != 0) return; // không phải terminal
+    daLuuTermios = true;
+    atexit(khoiPhucTerminal);
     struct termios moi = termiosCu;
     moi.c_lflag &= ~(ICANON | ECHO);
     moi.c_cc[VMIN] = 1;
