@@ -37,7 +37,6 @@ char blocks[][4][4] ={
          {'L','L','L',' '},
          {' ',' ',' ',' '}}  //L
 };
-const int NUM_BLOCKS = sizeof(blocks) / sizeof(blocks[0]);
 bool canMove(int dx, int dy){
     for (int i = 0; i < 4; i++ )
         for (int j = 0; j < 4; j++ )
@@ -77,7 +76,7 @@ void draw(){
 int main()
 {
     srand(time(0));
-    x = 5; y = 0; b = rand() % NUM_BLOCKS;
+    x = 5; y = 0; b = rand() % 7;
     initBoard();
     while (1){
         boardDelBlock();
@@ -92,7 +91,7 @@ int main()
         else{
             block2Board();
             // TODO: removeLine (Trương)
-            x = 5; y = 0; b = rand() % NUM_BLOCKS;
+            x = 5; y = 0; b = rand() % 7;
         }
         block2Board();
         draw();
