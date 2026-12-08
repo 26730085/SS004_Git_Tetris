@@ -122,10 +122,14 @@ void initBoard(){
             else board[i][j] = ' ';
 }
 void draw(){
-    system("cls");
+    cout << "\033[H";   // đưa con trỏ về góc trên trái (Phần 2)
 
-    for (int i = 0 ; i < H ; i++, cout<<endl)
-        for (int j = 0 ; j < W ; j++) cout<<board[i][j];
+    for (int i = 0 ; i < H ; i++, cout << endl)
+        for (int j = 0 ; j < W ; j++) {
+            if (board[i][j] == '#')      cout << "##";   // viền
+            else if (board[i][j] == ' ') cout << "  ";   // ô trống
+            else                         cout << "[]";   // ô khối
+        }
 }
 int removeLine(){
     int cnt = 0;
@@ -151,6 +155,7 @@ int main()
     srand(time(0));
     x = 5; y = 0; b = rand() % 7;
     initBoard();
+    cout << "\033[2J";   // xóa màn hình 1 lần đầu
     while (1){
         boardDelBlock();
         // Đọc và xử lý hết các phím đang chờ trong nhịp này để bấm nhanh không bị mất phím.
