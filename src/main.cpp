@@ -8,9 +8,15 @@
 #include <conio.h>
 #include <thread>
 #include <chrono>
+#include <windows.h>
 
 // Windows: console đã đọc phím ngay, không cần làm gì.
-void batCheDoRaw(){}
+void batCheDoRaw(){
+    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD mode = 0;
+    if (h != INVALID_HANDLE_VALUE && GetConsoleMode(h, &mode))
+        SetConsoleMode(h, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+}
 bool coPhimNhan(){ return _kbhit() != 0; }
 char docPhim(){ return (char)_getch(); }
 
