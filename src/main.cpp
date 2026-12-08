@@ -122,8 +122,8 @@ void initBoard(){
             else board[i][j] = ' ';
 }
 void draw(){
-    system("cls");
-
+    system("cls"); cout << "=== TETRIS ===" << endl;
+    cout << "a/d: trai/phai, x: xuong, q: thoat" << endl;
     for (int i = 0 ; i < H ; i++, cout<<endl)
         for (int j = 0 ; j < W ; j++) cout<<board[i][j];
 }
