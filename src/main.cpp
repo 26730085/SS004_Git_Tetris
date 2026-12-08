@@ -129,7 +129,8 @@ void initBoard(){
 }
 void draw(){
     cout << "\033[H";   // đưa con trỏ về góc trên trái (Phần 2)
-
+    cout << "=== TETRIS ===" << endl;
+    cout << "a/d: trai/phai, x: xuong, q: thoat" << endl;
     for (int i = 0 ; i < H ; i++, cout << endl)
         for (int j = 0 ; j < W ; j++) {
             if (board[i][j] == '#')      cout << "##";   // viền
