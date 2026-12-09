@@ -11,14 +11,15 @@
 #include <windows.h>
 
 // Windows: console đã đọc phím ngay, không cần làm gì.
-void batCheDoRaw(){
+void batCheDoRaw()
+{
     HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
     DWORD mode = 0;
     if (h != INVALID_HANDLE_VALUE && GetConsoleMode(h, &mode))
         SetConsoleMode(h, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
 }
-bool coPhimNhan(){ return _kbhit() != 0; }
-char docPhim(){ return (char)_getch(); }
+bool coPhimNhan() { return _kbhit() != 0; }
+char docPhim() { return (char)_getch(); }
 
 #else
 #include <cstdlib>
@@ -30,14 +31,18 @@ static struct termios termiosCu; // cài đặt terminal ban đầu
 static bool daLuuTermios = false;
 
 // Trả terminal về như cũ (có lại ECHO, chờ Enter...).
-void khoiPhucTerminal(){
-    if (daLuuTermios) tcsetattr(STDIN_FILENO, TCSANOW, &termiosCu);
+void khoiPhucTerminal()
+{
+    if (daLuuTermios)
+        tcsetattr(STDIN_FILENO, TCSANOW, &termiosCu);
 }
 // Linux/macOS: tắt ICANON (không chờ Enter) và ECHO (không in phím ra màn hình).
 // Đăng ký khoiPhucTerminal() bằng atexit() để terminal được trả lại
 // cả khi thoát game bằng phím q (return từ main) hay exit().
-void batCheDoRaw(){
-    if (tcgetattr(STDIN_FILENO, &termiosCu) != 0) return; // không phải terminal
+void batCheDoRaw()
+{
+    if (tcgetattr(STDIN_FILENO, &termiosCu) != 0)
+        return; // không phải terminal
     daLuuTermios = true;
     atexit(khoiPhucTerminal);
     struct termios moi = termiosCu;
@@ -47,16 +52,19 @@ void batCheDoRaw(){
     tcsetattr(STDIN_FILENO, TCSANOW, &moi);
 }
 // Kiểm tra STDIN có dữ liệu chưa bằng select() với timeout 0 (không chặn).
-bool coPhimNhan(){
+bool coPhimNhan()
+{
     fd_set tap;
     FD_ZERO(&tap);
     FD_SET(STDIN_FILENO, &tap);
     struct timeval cho = {0, 0};
     return select(STDIN_FILENO + 1, &tap, NULL, NULL, &cho) > 0;
 }
-char docPhim(){
+char docPhim()
+{
     char c = 0;
-    if (read(STDIN_FILENO, &c, 1) != 1) return 0;
+    if (read(STDIN_FILENO, &c, 1) != 1)
+        return 0;
     return c;
 }
 #endif
@@ -68,118 +76,229 @@ using namespace std;
 char board[H][W] = {};
 
 int x, y, b;
-char blocks[][4][4] ={
-        {{' ','I',' ',' '},
-         {' ','I',' ',' '},
-         {' ','I',' ',' '},
-         {' ','I',' ',' '}}, //I
-        {{' ',' ',' ',' '},
-         {' ','O','O',' '},
-         {' ','O','O',' '},
-         {' ',' ',' ',' '}}, //O
-        {{' ',' ',' ',' '},
-         {' ','T',' ',' '},
-         {'T','T','T',' '},
-         {' ',' ',' ',' '}}, //T
-        {{' ',' ',' ',' '},
-         {' ','S','S',' '},
-         {'S','S',' ',' '},
-         {' ',' ',' ',' '}}, //S
-        {{' ',' ',' ',' '},
-         {'Z','Z',' ',' '},
-         {' ','Z','Z',' '},
-         {' ',' ',' ',' '}}, //Z
-        {{' ',' ',' ',' '},
-         {'J',' ',' ',' '},
-         {'J','J','J',' '},
-         {' ',' ',' ',' '}}, //J
-        {{' ',' ',' ',' '},
-         {' ',' ','L',' '},
-         {'L','L','L',' '},
-         {' ',' ',' ',' '}}  //L
+// char cur[4][4]; // khối đang rơi (bản sao của mẫu, xoay không làm hỏng mẫu)
+char blocks[][4][4] = {
+    {{' ', 'I', ' ', ' '},
+     {' ', 'I', ' ', ' '},
+     {' ', 'I', ' ', ' '},
+     {' ', 'I', ' ', ' '}}, // I
+    {{' ', ' ', ' ', ' '},
+     {' ', 'O', 'O', ' '},
+     {' ', 'O', 'O', ' '},
+     {' ', ' ', ' ', ' '}}, // O
+    {{' ', ' ', ' ', ' '},
+     {' ', 'T', ' ', ' '},
+     {'T', 'T', 'T', ' '},
+     {' ', ' ', ' ', ' '}}, // T
+    {{' ', ' ', ' ', ' '},
+     {' ', 'S', 'S', ' '},
+     {'S', 'S', ' ', ' '},
+     {' ', ' ', ' ', ' '}}, // S
+    {{' ', ' ', ' ', ' '},
+     {'Z', 'Z', ' ', ' '},
+     {' ', 'Z', 'Z', ' '},
+     {' ', ' ', ' ', ' '}}, // Z
+    {{' ', ' ', ' ', ' '},
+     {'J', ' ', ' ', ' '},
+     {'J', 'J', 'J', ' '},
+     {' ', ' ', ' ', ' '}}, // J
+    {{' ', ' ', ' ', ' '},
+     {' ', ' ', 'L', ' '},
+     {'L', 'L', 'L', ' '},
+     {' ', ' ', ' ', ' '}} // L
 };
-bool canMove(int dx, int dy){
-    for (int i = 0; i < 4; i++ )
-        for (int j = 0; j < 4; j++ )
-            if (blocks[b][i][j] != ' ') {
+
+bool canMove(int dx, int dy)
+{
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++)
+            if (blocks[b][i][j] != ' ')
+            {
                 int xt = x + j + dx;
                 int yt = y + i + dy;
-                if (xt < 1 || xt >= W-1 || yt >= H-1 ) return false;
-                if (board[yt][xt] != ' ') return false;
+                if (xt < 1 || xt >= W - 1 || yt >= H - 1)
+                    return false;
+                if (board[yt][xt] != ' ')
+                    return false;
             }
     return true;
 }
-void block2Board(){
-    for (int i = 0; i < 4; i++ )
-        for (int j = 0; j < 4; j++ )
+void block2Board()
+{
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++)
             if (blocks[b][i][j] != ' ')
-                board[y+i][x+j] = blocks[b][i][j];
+                board[y + i][x + j] = blocks[b][i][j];
 }
-void boardDelBlock(){
-    for (int i = 0; i < 4; i++ )
-        for (int j = 0; j < 4; j++ )
+void boardDelBlock()
+{
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++)
             if (blocks[b][i][j] != ' ')
-                board[y+i][x+j] = ' ';
+                board[y + i][x + j] = ' ';
 }
-void initBoard(){
-    for (int i = 0 ; i < H ; i++)
-        for (int j = 0 ; j < W ; j++)
-            if (i == 0 || i == H-1 || j ==0 || j == W-1) board[i][j] = '#';
-            else board[i][j] = ' ';
+void initBoard()
+{
+    for (int i = 0; i < H; i++)
+        for (int j = 0; j < W; j++)
+            if (i == 0 || i == H - 1 || j == 0 || j == W - 1)
+                board[i][j] = '#';
+            else
+                board[i][j] = ' ';
 }
-void draw(){
-    cout << "\033[H";   // đưa con trỏ về góc trên trái (Phần 2)
+void draw()
+{
+    cout << "\033[H"; // đưa con trỏ về góc trên trái (Phần 2)
     cout << "=== TETRIS ===" << endl;
     cout << "a/d: trai/phai, x: xuong, q: thoat" << endl;
-    for (int i = 0 ; i < H ; i++, cout << endl)
-        for (int j = 0 ; j < W ; j++) {
-            if (board[i][j] == '#')      cout << "##";   // viền
-            else if (board[i][j] == ' ') cout << "  ";   // ô trống
-            else                         cout << "[]";   // ô khối
+    for (int i = 0; i < H; i++, cout << endl)
+        for (int j = 0; j < W; j++)
+        {
+            if (board[i][j] == '#')
+                cout << "##"; // viền
+            else if (board[i][j] == ' ')
+                cout << "  "; // ô trống
+            else
+                cout << "[]"; // ô khối
         }
 }
-int removeLine(){
+int removeLine()
+{
     int cnt = 0;
-    for (int i = H-2 ; i > 0 ; i-- ){
+    for (int i = H - 2; i > 0; i--)
+    {
         bool full = true;
-        for (int j = 1 ; j < W-1 ; j++)
-            if (board[i][j] == ' ') { full = false; break; }
-        if (!full) continue;
+        for (int j = 1; j < W - 1; j++)
+            if (board[i][j] == ' ')
+            {
+                full = false;
+                break;
+            }
+        if (!full)
+            continue;
         // dich cac hang ben tren xuong, khong lay hang 0 vi la vien
-        for (int ii = i ; ii > 1 ; ii--)
-            for (int j = 1 ; j < W-1 ; j++)
-                board[ii][j] = board[ii-1][j];
-        for (int j = 1 ; j < W-1 ; j++) board[1][j] = ' ';
+        for (int ii = i; ii > 1; ii--)
+            for (int j = 1; j < W - 1; j++)
+                board[ii][j] = board[ii - 1][j];
+        for (int j = 1; j < W - 1; j++)
+            board[1][j] = ' ';
         cnt++;
         i++;
     }
     return cnt;
 }
 
+// ===== [XOAY KHỐI] tuần 2 - SV4 (chỉ thêm mới, không sửa code có sẵn) =====
+
+// Bản gốc của các khối. rotateBlock() xoay thẳng trên blocks[b] (để canMove,
+// block2Board, boardDelBlock tự dùng hướng mới), nên phải khôi phục mẫu gốc
+// trước khi sinh khối mới, nếu không khối sau sẽ xuất hiện theo hướng đã xoay.
+static char blocksGoc[7][4][4];
+static bool daLuuMauGoc = false;
+
+// Lưu bản gốc 1 lần, gọi trước lần xoay đầu tiên (lúc đó blocks chưa bị đổi).
+void luuMauGoc()
+{
+    if (daLuuMauGoc)
+        return;
+    memcpy(blocksGoc, blocks, sizeof(blocksGoc));
+    daLuuMauGoc = true;
+}
+// Trả mọi khối về hướng ban đầu. Gọi ngay trước khi sinh khối mới.
+void khoiPhucMau()
+{
+    if (daLuuMauGoc)
+        memcpy(blocks, blocksGoc, sizeof(blocks));
+}
+
+// Xoay ma trận 4x4 một góc 90° theo chiều kim đồng hồ: src -> dst
+void rotateMatrix90(const char src[4][4], char dst[4][4])
+{
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++)
+            dst[j][3 - i] = src[i][j];
+}
+
+// Ma trận shape đặt tại (newX, newY) có hợp lệ không (không tràn biên, không đè khối khác).
+// Gọi sau boardDelBlock() nên khối hiện tại không tự va chạm với chính nó.
+bool canPlace(const char shape[4][4], int newX, int newY)
+{
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++)
+            if (shape[i][j] != ' ')
+            {
+                int xt = newX + j;
+                int yt = newY + i;
+                if (xt < 1 || xt >= W - 1 || yt < 1 || yt >= H - 1)
+                    return false;
+                if (board[yt][xt] != ' ')
+                    return false;
+            }
+    return true;
+}
+
+// Xoay khối hiện tại. Thử: tại chỗ -> trái/phải 1 ô -> trái/phải 2 ô (wall kick) -> bỏ qua.
+// Dịch 2 ô cần cho khối I: nằm dọc sát tường phải thì phải lùi 2 ô mới xoay ngang được.
+bool rotateBlock()
+{
+    luuMauGoc();
+    char rotated[4][4];
+    rotateMatrix90(blocks[b], rotated);
+
+    const int kicks[] = {0, -1, 1, -2, 2};
+    for (int k = 0; k < 5; k++)
+    {
+        int nx = x + kicks[k];
+        if (canPlace(rotated, nx, y))
+        {
+            memcpy(blocks[b], rotated, sizeof(rotated));
+            x = nx;
+            return true;
+        }
+    }
+    return false; // va chạm hết các trường hợp: giữ nguyên khối
+}
+// ===== Hết phần xoay khối =====
 int main()
 {
     batCheDoRaw();
     srand(time(0));
-    x = 5; y = 0; b = rand() % 7;
+    x = 5;
+    y = 0;
+    b = rand() % 7;
     initBoard();
-    cout << "\033[2J";   // xóa màn hình 1 lần đầu
-    while (1){
+    cout << "\033[2J"; // xóa màn hình 1 lần đầu
+    while (1)
+    {
         boardDelBlock();
         // Đọc và xử lý hết các phím đang chờ trong nhịp này để bấm nhanh không bị mất phím.
         char c = 0;
-        while (coPhimNhan()){
+        while (coPhimNhan())
+        {
             c = docPhim();
-            if (c == 'a' && canMove(-1,0)) x--;
-            if (c == 'd' && canMove( 1,0)) x++;
-            if (c == 'x' && canMove( 0,1)) y++;
-            if (c == 'q') break;
+            if (c == 'a' && canMove(-1, 0))
+                x--;
+            if (c == 'd' && canMove(1, 0))
+                x++;
+            if (c == 'x' && canMove(0, 1))
+                y++;
+            if (c == 'w' || c == 'W' || c == 'u' || c == 'U')
+                rotateBlock(); // [XOAY KHỐI] cả khi bật Caps Lock
+            if (c == 'q')
+                break;
         }
-        if (c == 'q') break; // thoát vòng lặp game
-        if (canMove(0,1)) y++;
-        else{
+        if (c == 'q')
+            break; // thoát vòng lặp game
+        if (canMove(0, 1))
+            y++;
+        else
+        {
             block2Board();
             removeLine();
-            x = 5; y = 0; b = rand() % 7;
+            khoiPhucMau(); // Trả lại hướng gốc cho mảng blocks trước khi sinh khối mới
+            x = 5;
+            y = 0;
+            b = rand() % 7;
         }
         block2Board();
         draw();
