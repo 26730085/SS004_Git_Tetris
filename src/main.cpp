@@ -295,6 +295,7 @@ int main()
         {
             block2Board();
             removeLine();
+            khoiPhucMau(); // Trả lại hướng gốc cho mảng blocks trước khi sinh khối mới
             x = 5;
             y = 0;
             b = rand() % 7;
