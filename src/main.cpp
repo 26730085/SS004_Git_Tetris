@@ -121,11 +121,12 @@ void initBoard(){
             if (i == 0 || i == H-1 || j ==0 || j == W-1) board[i][j] = '#';
             else board[i][j] = ' ';
 }
-void draw(){
+void draw(int tocDo){
     system("cls");
 
     for (int i = 0 ; i < H ; i++, cout<<endl)
         for (int j = 0 ; j < W ; j++) cout<<board[i][j];
+    cout << "Toc do roi: " << tocDo << " ms" << endl;
 }
 int removeLine(){
     int cnt = 0;
@@ -151,6 +152,7 @@ int main()
     srand(time(0));
     x = 5; y = 0; b = rand() % 7;
     initBoard();
+    int tocDo = 500;
     while (1){
         boardDelBlock();
         // Đọc và xử lý hết các phím đang chờ trong nhịp này để bấm nhanh không bị mất phím.
@@ -166,12 +168,14 @@ int main()
         if (canMove(0,1)) y++;
         else{
             block2Board();
-            removeLine();
+            int soHangXoa = removeLine();
+            tocDo -= 30 * soHangXoa;
+            if (tocDo < 100) tocDo = 100;
             x = 5; y = 0; b = rand() % 7;
         }
         block2Board();
-        draw();
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        draw(tocDo);
+        std::this_thread::sleep_for(std::chrono::milliseconds(tocDo));
     }
     return 0;
 }
