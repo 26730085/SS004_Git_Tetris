@@ -8,9 +8,15 @@
 #include <conio.h>
 #include <thread>
 #include <chrono>
+#include <windows.h>
 
 // Windows: console đã đọc phím ngay, không cần làm gì.
-void batCheDoRaw(){}
+void batCheDoRaw(){
+    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD mode = 0;
+    if (h != INVALID_HANDLE_VALUE && GetConsoleMode(h, &mode))
+        SetConsoleMode(h, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+}
 bool coPhimNhan(){ return _kbhit() != 0; }
 char docPhim(){ return (char)_getch(); }
 
@@ -121,12 +127,18 @@ void initBoard(){
             if (i == 0 || i == H-1 || j ==0 || j == W-1) board[i][j] = '#';
             else board[i][j] = ' ';
 }
+    
 void draw(int tocDo){
-    system("cls");
-
-    for (int i = 0 ; i < H ; i++, cout<<endl)
-        for (int j = 0 ; j < W ; j++) cout<<board[i][j];
-    cout << "Toc do roi: " << tocDo << " ms" << endl;
+    cout << "\033[H";   // đưa con trỏ về góc trên trái (Phần 2)
+    cout << "=== TETRIS ===" << endl;
+    cout << "a/d: trai/phai, x: xuong, q: thoat" << endl;
+    for (int i = 0 ; i < H ; i++, cout << endl)
+        for (int j = 0 ; j < W ; j++) {
+            if (board[i][j] == '#')      cout << "##";   // viền
+            else if (board[i][j] == ' ') cout << "  ";   // ô trống
+            else                         cout << "[]";   // ô khối
+        }
+  cout << "Toc do roi: " << tocDo << " ms" << endl;
 }
 int removeLine(){
     int cnt = 0;
@@ -153,6 +165,7 @@ int main()
     x = 5; y = 0; b = rand() % 7;
     initBoard();
     int tocDo = 500;
+    cout << "\033[2J";   // xóa màn hình 1 lần đầu
     while (1){
         boardDelBlock();
         // Đọc và xử lý hết các phím đang chờ trong nhịp này để bấm nhanh không bị mất phím.
