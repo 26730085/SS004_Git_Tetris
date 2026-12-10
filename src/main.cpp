@@ -138,7 +138,7 @@ void draw(int tocDo){
             else if (board[i][j] == ' ') cout << "  ";   // ô trống
             else                         cout << "[]";   // ô khối
         }
-  cout << "Toc do roi: " << tocDo << " ms" << endl;
+        cout << "Cap do: " << (500 - tocDo) / 30 + 1 << endl;
 }
 int removeLine(){
     int cnt = 0;
