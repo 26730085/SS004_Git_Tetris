@@ -68,11 +68,24 @@ void initBoard(){
             if (i == 0 || i == H-1 || j ==0 || j == W-1) board[i][j] = '#';
             else board[i][j] = ' ';
 }
+const char* getColor(char c){
+    switch (c){
+        case 'I': return "\033[36m"; // cyan
+        case 'O': return "\033[33m"; // vàng
+        case 'T': return "\033[35m"; // tím
+        case 'S': return "\033[32m"; // xanh lá
+        case 'Z': return "\033[31m"; // đỏ
+        case 'J': return "\033[34m"; // xanh dương
+        case 'L': return "\033[37m"; // trắng
+        default:  return "";
+    }
+}
 void draw(){
     system("cls");
 
     for (int i = 0 ; i < H ; i++, cout<<endl)
-        for (int j = 0 ; j < W ; j++) cout<<board[i][j];
+        for (int j = 0 ; j < W ; j++)
+            cout << getColor(board[i][j]) << board[i][j] << "\033[0m";
 }
 
 int main()
