@@ -261,9 +261,44 @@ bool rotateBlock()
 }
 // ===== Hết phần xoay khối =====
 
-// ===== [HARD DROP] =====
-int diem = 0; // điểm (cộng 2 điểm cho mỗi ô khối rơi thẳng xuống)
+// ===== [TÍNH ĐIỂM] =====
+struct GameStats
+{
+    int score = 0;
+    int level = 1;
+    int lines = 0;
 
+    // Cộng điểm khi xóa hàng: 1/2/3/4 hàng = 100/300/500/800 * level.
+    // Cứ 10 hàng đã xóa thì lên 1 level.
+    void addLines(int soHangXoa)
+    {
+        if (soHangXoa <= 0)
+            return;
+        int diemHang = 0;
+        switch (soHangXoa)
+        {
+            case 1: diemHang = 100; break;
+            case 2: diemHang = 300; break;
+            case 3: diemHang = 500; break;
+            case 4: diemHang = 800; break;
+            default: diemHang = 800; break;
+        }
+        score += diemHang * level;
+        lines += soHangXoa;
+        level = lines / 10 + 1;
+    }
+
+    // Cộng điểm thưởng khi hard drop (2 điểm mỗi ô rơi thẳng xuống).
+    void addHardDrop(int soO)
+    {
+        if (soO > 0)
+            score += soO * 2;
+    }
+};
+GameStats gameStats;
+// ===== Hết phần tính điểm =====
+
+// ===== [HARD DROP] =====
 // Cho khối đang rơi xuống thẳng đáy. Trả về số ô đã rơi.
 // Gọi sau boardDelBlock() (đầu vòng lặp) nên khối không tự va chạm với chính nó.
 int hardDrop()
@@ -274,7 +309,7 @@ int hardDrop()
         y++;
         soO++;
     }
-    diem += soO * 2;
+    gameStats.addHardDrop(soO);
     return soO;
 }
 // ===== Hết phần hard drop =====
@@ -321,6 +356,7 @@ int main()
         {
             block2Board();
             int soHangXoa = removeLine();
+            gameStats.addLines(soHangXoa);
             tocDo -= 30 * soHangXoa;
             if (tocDo < 100)
                 tocDo = 100;
@@ -331,7 +367,7 @@ int main()
         }
         block2Board();
         draw(tocDo);                
-        cout << "Diem: " << diem << "    " << endl; 
+        cout << "Diem: " << gameStats.score << "    " << endl; 
         std::this_thread::sleep_for(std::chrono::milliseconds(tocDo)); 
     }
     return 0;
