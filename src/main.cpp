@@ -146,7 +146,7 @@ void initBoard()
             else
                 board[i][j] = ' ';
 }
-void draw()
+void draw(int tocDo)
 {
     cout << "\033[H"; // đưa con trỏ về góc trên trái (Phần 2)
     cout << "=== TETRIS ===" << endl;
@@ -161,6 +161,7 @@ void draw()
             else
                 cout << "[]"; // ô khối
         }
+        cout << "Cap do: " << (500 - tocDo) / 30 + 1 << endl;
 }
 int removeLine()
 {
@@ -267,6 +268,7 @@ int main()
     y = 0;
     b = rand() % 7;
     initBoard();
+    int tocDo = 500;
     cout << "\033[2J"; // xóa màn hình 1 lần đầu
     while (1)
     {
@@ -294,15 +296,18 @@ int main()
         else
         {
             block2Board();
-            removeLine();
+            int soHangXoa = removeLine();
+            tocDo -= 30 * soHangXoa;
+            if (tocDo < 100)
+                tocDo = 100;
             khoiPhucMau(); // Trả lại hướng gốc cho mảng blocks trước khi sinh khối mới
             x = 5;
             y = 0;
             b = rand() % 7;
         }
         block2Board();
-        draw();
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        draw(tocDo);
+        std::this_thread::sleep_for(std::chrono::milliseconds(tocDo));
     }
     return 0;
 }
