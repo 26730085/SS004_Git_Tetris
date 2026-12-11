@@ -314,16 +314,25 @@ int hardDrop()
 }
 // ===== Hết phần hard drop =====
 
+// Sinh khối mới ở trên cùng, trả về false nếu chỗ sinh đã bị chiếm (game over)
+bool spawnBlock()
+{
+    x = 5;
+    y = 0;
+    b = rand() % 7;
+    if (b == 0)
+        y = 1; // khối I có ô ở hàng 0 của mẫu, để y = 0 sẽ đè lên viền trên
+    return canMove(0, 0);
+}
 int main()
 {
     batCheDoRaw();
     srand(time(0));
-    x = 5;
-    y = 0;
-    b = rand() % 7;
     initBoard();
+    spawnBlock();
     int tocDo = 500;
     cout << "\033[2J"; // xóa màn hình 1 lần đầu
+    bool gameOver = false;
     while (1)
     {
         boardDelBlock();
@@ -361,9 +370,11 @@ int main()
             if (tocDo < 100)
                 tocDo = 100;
             khoiPhucMau(); // Trả lại hướng gốc cho mảng blocks trước khi sinh khối mới
-            x = 5;
-            y = 0;
-            b = rand() % 7;
+            if (!spawnBlock())
+            {
+                gameOver = true;
+                break;
+            }
         }
         block2Board();
         draw(tocDo);
@@ -372,15 +383,19 @@ int main()
              << "   Lines: " << gameStats.lines << "    " << endl;
         std::this_thread::sleep_for(std::chrono::milliseconds(tocDo));
     }
-    cout << "\033[2J\033[H";
-    cout << "=== GAME OVER ===" << endl;
-    cout << "Score: " << gameStats.score << endl;
-    cout << "Level: " << gameStats.level << endl;
-    cout << "Lines: " << gameStats.lines << endl;
-    cout << "Nhan phim bat ky de thoat..." << endl;
-    cout.flush();
-    while (coPhimNhan())
+    if (gameOver)
+    {
+        cout << "\033[2J\033[H";
+        cout << "=== GAME OVER ===" << endl;
+        cout << "Score: " << gameStats.score << endl;
+        cout << "Level: " << gameStats.level << endl;
+        cout << "Lines: " << gameStats.lines << endl;
+        cout << "Nhan phim bat ky de thoat..." << endl;
+        cout.flush();
+        while (coPhimNhan() && docPhim() != 0)
+        {
+        }
         docPhim();
-    docPhim();
+    }
     return 0;
 }
