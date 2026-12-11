@@ -146,7 +146,7 @@ void initBoard()
             else
                 board[i][j] = ' ';
 }
-void draw()
+void draw(int tocDo)
 {
     cout << "\033[H"; // đưa con trỏ về góc trên trái (Phần 2)
     cout << "=== TETRIS ===" << endl;
@@ -161,6 +161,7 @@ void draw()
             else
                 cout << "[]"; // ô khối
         }
+        cout << "Cap do: " << (500 - tocDo) / 30 + 1 << endl;
 }
 int removeLine()
 {
@@ -259,6 +260,25 @@ bool rotateBlock()
     return false; // va chạm hết các trường hợp: giữ nguyên khối
 }
 // ===== Hết phần xoay khối =====
+
+// ===== [HARD DROP] =====
+int diem = 0; // điểm (cộng 2 điểm cho mỗi ô khối rơi thẳng xuống)
+
+// Cho khối đang rơi xuống thẳng đáy. Trả về số ô đã rơi.
+// Gọi sau boardDelBlock() (đầu vòng lặp) nên khối không tự va chạm với chính nó.
+int hardDrop()
+{
+    int soO = 0;
+    while (canMove(0, 1))
+    {
+        y++;
+        soO++;
+    }
+    diem += soO * 2;
+    return soO;
+}
+// ===== Hết phần hard drop =====
+
 // Sinh khối mới ở trên cùng, trả về false nếu chỗ sinh đã bị chiếm (game over)
 bool spawnBlock()
 {
@@ -275,6 +295,7 @@ int main()
     srand(time(0));
     initBoard();
     spawnBlock();
+    int tocDo = 500;
     cout << "\033[2J"; // xóa màn hình 1 lần đầu
     bool gameOver = false;
     while (1)
@@ -293,6 +314,11 @@ int main()
                 y++;
             if (c == 'w' || c == 'W' || c == 'u' || c == 'U')
                 rotateBlock(); // [XOAY KHỐI] cả khi bật Caps Lock
+            if (c == ' ')
+            {
+                hardDrop();
+                break;
+            } // [HARD DROP] Space
             if (c == 'q')
                 break;
         }
@@ -303,7 +329,10 @@ int main()
         else
         {
             block2Board();
-            removeLine();
+            int soHangXoa = removeLine();
+            tocDo -= 30 * soHangXoa;
+            if (tocDo < 100)
+                tocDo = 100;
             khoiPhucMau(); // Trả lại hướng gốc cho mảng blocks trước khi sinh khối mới
             if (!spawnBlock())
             {
@@ -312,8 +341,9 @@ int main()
             }
         }
         block2Board();
-        draw();
-        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        draw(tocDo);                
+        cout << "Diem: " << diem << "    " << endl; 
+        std::this_thread::sleep_for(std::chrono::milliseconds(tocDo)); 
     }
     if (gameOver)
     {
