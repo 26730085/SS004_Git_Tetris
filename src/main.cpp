@@ -146,6 +146,20 @@ void initBoard()
             else
                 board[i][j] = ' ';
 }
+const char* getColor(char c)
+{
+    switch (c)
+    {
+        case 'I': return "\033[36m"; // cyan
+        case 'O': return "\033[33m"; // vàng
+        case 'T': return "\033[35m"; // tím
+        case 'S': return "\033[32m"; // xanh lá
+        case 'Z': return "\033[31m"; // đỏ
+        case 'J': return "\033[34m"; // xanh dương
+        case 'L': return "\033[37m"; // trắng
+        default:  return "";
+    }
+}
 void draw(int tocDo)
 {
     cout << "\033[H"; // đưa con trỏ về góc trên trái (Phần 2)
@@ -159,9 +173,9 @@ void draw(int tocDo)
             else if (board[i][j] == ' ')
                 cout << "  "; // ô trống
             else
-                cout << "[]"; // ô khối
+                cout << getColor(board[i][j]) << "[]" << "\033[0m"; // ô khối có màu
         }
-        cout << "Cap do: " << (500 - tocDo) / 30 + 1 << endl;
+    cout << "Cap do: " << (500 - tocDo) / 30 + 1 << endl;
 }
 int removeLine()
 {
