@@ -274,16 +274,44 @@ bool rotateBlock()
     return false; // va chạm hết các trường hợp: giữ nguyên khối
 }
 // ===== Hết phần xoay khối =====
+
+// ===== [HARD DROP] =====
+int diem = 0; // điểm (cộng 2 điểm cho mỗi ô khối rơi thẳng xuống)
+
+// Cho khối đang rơi xuống thẳng đáy. Trả về số ô đã rơi.
+// Gọi sau boardDelBlock() (đầu vòng lặp) nên khối không tự va chạm với chính nó.
+int hardDrop()
+{
+    int soO = 0;
+    while (canMove(0, 1))
+    {
+        y++;
+        soO++;
+    }
+    diem += soO * 2;
+    return soO;
+}
+// ===== Hết phần hard drop =====
+
+// Sinh khối mới ở trên cùng, trả về false nếu chỗ sinh đã bị chiếm (game over)
+bool spawnBlock()
+{
+    x = 5;
+    y = 0;
+    b = rand() % 7;
+    if (b == 0)
+        y = 1; // khối I có ô ở hàng 0 của mẫu, để y = 0 sẽ đè lên viền trên
+    return canMove(0, 0);
+}
 int main()
 {
     batCheDoRaw();
     srand(time(0));
-    x = 5;
-    y = 0;
-    b = rand() % 7;
     initBoard();
+    spawnBlock();
     int tocDo = 500;
     cout << "\033[2J"; // xóa màn hình 1 lần đầu
+    bool gameOver = false;
     while (1)
     {
         boardDelBlock();
@@ -300,6 +328,11 @@ int main()
                 y++;
             if (c == 'w' || c == 'W' || c == 'u' || c == 'U')
                 rotateBlock(); // [XOAY KHỐI] cả khi bật Caps Lock
+            if (c == ' ')
+            {
+                hardDrop();
+                break;
+            } // [HARD DROP] Space
             if (c == 'q')
                 break;
         }
@@ -315,13 +348,20 @@ int main()
             if (tocDo < 100)
                 tocDo = 100;
             khoiPhucMau(); // Trả lại hướng gốc cho mảng blocks trước khi sinh khối mới
-            x = 5;
-            y = 0;
-            b = rand() % 7;
+            if (!spawnBlock())
+            {
+                gameOver = true;
+                break;
+            }
         }
         block2Board();
-        draw(tocDo);
-        std::this_thread::sleep_for(std::chrono::milliseconds(tocDo));
+        draw(tocDo);                
+        cout << "Diem: " << diem << "    " << endl; 
+        std::this_thread::sleep_for(std::chrono::milliseconds(tocDo)); 
+    }
+    if (gameOver)
+    {
+        // TODO: hiện màn hình GAME OVER (Phương Anh)
     }
     return 0;
 }
